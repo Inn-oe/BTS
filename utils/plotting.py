@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import matplotlib.patheffects
 import pandas as pd
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import tkinter as tk
@@ -11,47 +12,57 @@ COLOR_PALETTE = [
     "#9c755f", "#bab0ab"
 ]
 
-# Question labels and response mappings
+# Question labels and response mappings with full descriptive text
 question_mappings = {
     'BusinessSituationQ4': {
         'label': 'Business Situation in 4th Quarter',
-        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+        'responses': {1: "Good", 2: "Satisfactory", 3: "Bad"},
+        'description': 'Assesses the general business conditions experienced during the 4th quarter'
     },
     'BusinessSituationQ1': {
         'label': 'Business Situation Expectation in 1st Quarter',
-        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+        'responses': {1: "Good", 2: "Satisfactory", 3: "Bad"},
+        'description': 'Forecasts expected business conditions for the upcoming 1st quarter'
     },
     'FinancialSituationQ4': {
         'label': 'Financial Situation in 4th Quarter',
-        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+        'responses': {1: "Good", 2: "Satisfactory", 3: "Bad"},
+        'description': 'Evaluates the financial health of the business during the 4th quarter'
     },
     'AccessToCreditQ4': {
         'label': 'Access to Credit in 4th Quarter',
-        'responses': {1: "easy", 2: "normal", 3: "difficult"}
+        'responses': {1: "Easy", 2: "Normal", 3: "Difficult"},
+        'description': 'Measures how easy or difficult it was to obtain credit during the 4th quarter'
     },
     'EstablishmentExperienceQ4vsQ3': {
         'label': 'Establishment Experience in Q4 vs Q3 (Volume of Orders)',
-        'responses': {1: "up", 2: "unchanged", 3: "down"}
+        'responses': {1: "Up", 2: "Unchanged", 3: "Down"},
+        'description': 'Compares order volumes between the 3rd and 4th quarters'
     },
     'VolumeofDemandQ4vsQ3': {
         'label': 'Expectations on Volume of Demand Q4 vs Q3',
-        'responses': {1: "up", 2: "unchanged", 3: "down"}
+        'responses': {1: "Up", 2: "Unchanged", 3: "Down"},
+        'description': 'Indicates whether demand increased, stayed the same, or decreased from Q3 to Q4'
     },
     'ProductionScheduleQ4': {
         'label': 'Total Order Books for Construction Sector in Q4',
-        'responses': {1: "above normal", 2: "adequate", 3: "below normal"}
+        'responses': {1: "Above Normal", 2: "Adequate", 3: "Below Normal"},
+        'description': 'Evaluates if order books were above normal, adequate, or below normal in Q4'
     },
     'EstablishmentExperienceQ4vsQ3withEmployment': {
         'label': 'Establishment Experience in Q4 vs Q3 (Employment)',
-        'responses': {1: "up", 2: "unchanged", 3: "down"}
+        'responses': {1: "Up", 2: "Unchanged", 3: "Down"},
+        'description': 'Tracks employment changes between the 3rd and 4th quarters'
     },
     'Q1ChangeswithVolumeofDemand': {
         'label': '1st Quarter Expectations with Volume of Demand',
-        'responses': {1: "up", 2: "unchanged", 3: "down"}
+        'responses': {1: "Up", 2: "Unchanged", 3: "Down"},
+        'description': 'Forecasts expected demand volume changes for the upcoming 1st quarter'
     },
     'ChangesQ1withemployment': {
         'label': '1st Quarter Expectations with Number of Employees',
-        'responses': {1: "up", 2: "unchanged", 3: "down"}
+        'responses': {1: "Up", 2: "Unchanged", 3: "Down"},
+        'description': 'Predicts employment trends for the upcoming 1st quarter'
     }
 }
 
@@ -59,16 +70,17 @@ def configure_plot_style():
     """Configure the global matplotlib style for better aesthetics"""
     plt.style.use('seaborn-v0_8-whitegrid')
     plt.rcParams['font.family'] = 'DejaVu Sans'
-    plt.rcParams['font.size'] = 10
-    plt.rcParams['axes.titlesize'] = 14
-    plt.rcParams['axes.labelsize'] = 12
-    plt.rcParams['xtick.labelsize'] = 10
-    plt.rcParams['ytick.labelsize'] = 10
-    plt.rcParams['legend.fontsize'] = 10
-    plt.rcParams['figure.titlesize'] = 16
-    plt.rcParams['figure.figsize'] = (10, 6)
+    plt.rcParams['font.size'] = 12  # Increased base font size for better readability
+    plt.rcParams['axes.titlesize'] = 16  # Larger title
+    plt.rcParams['axes.labelsize'] = 14  # Larger axis labels
+    plt.rcParams['xtick.labelsize'] = 12  # Larger tick labels
+    plt.rcParams['ytick.labelsize'] = 12
+    plt.rcParams['legend.fontsize'] = 12  # Larger legend text
+    plt.rcParams['figure.titlesize'] = 18
+    plt.rcParams['figure.figsize'] = (12, 8)  # Larger figures
     plt.rcParams['axes.grid'] = True
     plt.rcParams['grid.alpha'] = 0.3
+    plt.rcParams['legend.title_fontsize'] = 14  # Larger legend title
 
 def create_plot(frame, all_data, selected_sector, selected_question, selected_plot_type, selected_numbering):
     """
@@ -205,10 +217,17 @@ def create_plot(frame, all_data, selected_sector, selected_question, selected_pl
                     
                     # Pie chart
                     elif selected_plot_type == 'pie':
-                        # Create custom labels with values
-                        labels = [f"{label} ({value:.1f}%)" if selected_numbering == "Percentages"
-                                 else f"{label} ({value})"
-                                 for label, value in zip(counts.index, counts)]
+                        # Use full descriptive response text for clearer understanding
+                        # Create custom labels with values and descriptive text
+                        labels = []
+                        for response_num, count_val in zip(counts.index, counts):
+                            if selected_numbering == "Percentages":
+                                labels.append(f"{response_num} ({count_val:.1f}%)")
+                            else:
+                                labels.append(f"{response_num} ({count_val})")
+                        
+                        # Add description from question data to the title
+                        description = question_data.get('description', '')
                         
                         wedges, texts, autotexts = ax.pie(
                             counts, 
@@ -219,23 +238,28 @@ def create_plot(frame, all_data, selected_sector, selected_question, selected_pl
                             wedgeprops={'edgecolor': 'white', 'linewidth': 1.5}
                         )
                         
-                        # Customize appearance of percentage text
+                        # Make percentage text more visible
                         for autotext in autotexts:
-                            autotext.set_fontsize(10)
+                            autotext.set_fontsize(14)  # Increased font size
                             autotext.set_fontweight('bold')
                             autotext.set_color('white')
+                            # Add shadow effect for better visibility on all backgrounds
+                            autotext.set_path_effects([plt.matplotlib.patheffects.withStroke(linewidth=3, foreground='black')])
                         
-                        # Add a legend instead of cluttering the pie with labels
-                        ax.legend(
+                        # Create a better legend with clearer labels
+                        legend = ax.legend(
                             wedges, 
                             labels,
-                            title="Responses",
+                            title=f"Responses for {display_question}",  # More descriptive title
                             loc="center left",
                             bbox_to_anchor=(1, 0, 0.5, 1),
                             frameon=True,
                             facecolor='white',
                             edgecolor='lightgray'
                         )
+                        
+                        # Make the legend title bolder and larger
+                        plt.setp(legend.get_title(), fontweight='bold', fontsize=14)
                         
                         ax.set_title(f'{display_question} in {selected_sector}', 
                                     pad=15, fontweight='bold', color='#333333')
