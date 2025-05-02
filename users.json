@@ -1,0 +1,17 @@
+{
+    "admin": {
+        "password": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+        "role": "admin",
+        "name": "Administrator"
+    },
+    "data_entry": {
+        "password": "488d9f612966ba73409f915752414b8afbefd5634cb413d96d30dafe828c0c45",
+        "role": "data_entry",
+        "name": "Data Entry User"
+    },
+    "visualizer": {
+        "password": "17f061b418802ebdbaf68ca3c3b175ce98fab4eff747c0b39672bbe378df4dcf",
+        "role": "visualizer",
+        "name": "Data Visualization User"
+    }
+}
