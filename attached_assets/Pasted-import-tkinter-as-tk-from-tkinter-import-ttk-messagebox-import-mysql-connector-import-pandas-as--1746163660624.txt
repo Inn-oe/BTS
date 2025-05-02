@@ -1,0 +1,263 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import mysql.connector
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+# Database connection parameters
+DB_NAME = "Business_Tendency_Survey"
+DB_USER = "root"
+DB_PASS = "#@Innoe.com1"
+DB_HOST = "127.0.0.1"
+DB_PORT = "3306"
+
+# Question labels and response mappings
+question_mappings = {
+    'BusinessSituationQ4': {
+        'label': 'Business Situation in 4th Quarter',
+        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+    },
+    'BusinessSituationQ1': {
+        'label': 'Business Situation Expectation in 1st Quarter',
+        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+    },
+    'FinancialSituationQ4': {
+        'label': 'Financial Situation in 4th Quarter',
+        'responses': {1: "good", 2: "satisfactory", 3: "bad"}
+    },
+    'AccessToCreditQ4': {
+        'label': 'Access to Credit in 4th Quarter',
+        'responses': {1: "easy", 2: "normal", 3: "difficult"}
+    },
+    'EstablishmentExperienceQ4vsQ3': {
+        'label': 'Establishment Experience in Q4 vs Q3 (Volume of Orders)',
+        'responses': {1: "up", 2: "unchanged", 3: "down"}
+    },
+    'VolumeofDemandQ4vsQ3': {
+        'label': 'Expectations on Volume of Demand Q4 vs Q3',
+        'responses': {1: "up", 2: "unchanged", 3: "down"}
+    },
+    'ProductionScheduleQ4': {
+        'label': 'Total Order Books for Construction Sector in Q4',
+        'responses': {1: "above normal", 2: "adequate", 3: "below normal"}
+    },
+    'EstablishmentExperienceQ4vsQ3withEmployment': {
+        'label': 'Establishment Experience in Q4 vs Q3 (Employment)',
+        'responses': {1: "up", 2: "unchanged", 3: "down"}
+    },
+    'Q1ChangeswithVolumeofDemand': {
+        'label': '1st Quarter Expectations with Volume of Demand',
+        'responses': {1: "up", 2: "unchanged", 3: "down"}
+    },
+    'ChangesQ1withemployment': {
+        'label': '1st Quarter Expectations with Number of Employees',
+        'responses': {1: "up", 2: "unchanged", 3: "down"}
+    }
+}
+
+# Function to fetch data from MySQL database
+def fetch_data(table_name):
+    try:
+        conn = mysql.connector.connect(
+            host=DB_HOST,
+            user=DB_USER,
+            password=DB_PASS,
+            database=DB_NAME,
+            port=DB_PORT
+        )
+        df = pd.read_sql(f"SELECT * FROM {table_name}", conn)
+        return df
+    except mysql.connector.Error as e:
+        messagebox.showerror("Database Error", str(e))
+        return None
+    finally:
+        if conn.is_connected():
+            conn.close()
+
+# Updated Function to analyze and plot data based on filters
+def analyze_and_plot():
+    value_to_key = {v['label']: k for k, v in question_mappings.items()}
+    selected_sector = sector_var.get()
+    selected_question_value = question_var.get()
+    selected_question = value_to_key.get(selected_question_value, 'All')
+    selected_plot_type = plot_type_var.get()
+    selected_numbering = numbering_var.get()
+
+    sector_mapping = {
+        "c_BusinessSituationAnalysis": "Construction Sector",
+        "t_BusinessSituationAnalysis": "Transport Sector",
+        "f_BusinessSituationAnalysis": "Financial Sector",
+        "a_BusinessSituationAnalysis": "Accommodation Sector",
+        "w_BusinessSituationAnalysis": "Wholesale and Retail Sector",
+    }
+
+    table_names = list(sector_mapping.keys())
+    all_data = pd.DataFrame()
+
+    for table in table_names:
+        df = fetch_data(table)
+        if df is not None:
+            df['Sector'] = sector_mapping[table]
+            all_data = pd.concat([all_data, df], ignore_index=True)
+
+    if not all_data.empty:
+        for widget in frame.winfo_children():
+            widget.destroy()
+
+        if selected_sector != "All":
+            all_data = all_data[all_data['Sector'] == selected_sector]
+
+        if selected_question != "All":
+            question_data = question_mappings[selected_question]
+            display_question = question_data['label']
+            response_map = question_data['responses']
+
+            if selected_sector == "All":
+                response_counts = all_data.groupby('Sector')[selected_question].value_counts(
+                    normalize=(selected_numbering == "Percentages")).unstack(fill_value=0)
+                if selected_numbering == "Percentages":
+                    response_counts *= 100
+                response_counts.rename(columns=response_map, inplace=True)
+
+                # Create a new figure for the stacked bar plot
+                fig, ax = plt.subplots(figsize=(12, 7))
+                if selected_plot_type == 'stacked_bar':
+                    response_counts.plot(kind='bar', stacked=True, ax=ax)
+                else:
+                    response_counts.plot(kind='bar', ax=ax)
+
+                # Add annotations to bars for percentages and counts
+                for container in ax.containers:
+                    ax.bar_label(container,
+                                 labels=[f"{val:.1f}%" if selected_numbering == "Percentages" else f"{val:.0f}"
+                                         for val in container.datavalues],
+                                 label_type='center')
+
+                ax.legend(title='Responses', labels=response_map.values(), bbox_to_anchor=(1.05, 1), loc='upper left')
+                ax.set_title(f'{display_question} Across Sectors', pad=20)
+                ax.set_xlabel('Sectors', labelpad=15)
+                ax.set_ylabel('Percentage' if selected_numbering == "Percentages" else 'Count', labelpad=15)
+                plt.xticks(rotation=35, ha='right')
+
+            else:
+                series = all_data[selected_question]
+                if selected_numbering == "Means":
+                    data = series.dropna().astype(float)
+                    mean_val = data.mean()
+                    fig, ax = plt.subplots(figsize=(10, 6))
+                    ax.bar(['Mean'], [mean_val], color='skyblue')
+                    ax.set_title(f'Mean of {display_question} in {selected_sector}', pad=15)
+                    ax.set_ylabel('Mean Value', labelpad=15)
+
+                else:
+                    counts = series.value_counts(normalize=(selected_numbering == "Percentages"))
+                    if selected_numbering == "Percentages":
+                        counts *= 100
+                    counts.rename(index=response_map, inplace=True)
+
+                    # Create a new figure for the plot
+                    fig, ax = plt.subplots(figsize=(10, 6))
+                    if selected_plot_type == 'bar':
+                        bars = counts.plot(kind='bar', ax=ax)
+                        for container in ax.containers:
+                            ax.bar_label(container,
+                                         labels=[f"{val:.1f}%" if selected_numbering == "Percentages" else f"{val:.0f}"
+                                                 for val in container.datavalues])
+
+                    elif selected_plot_type == 'line':
+                        counts.plot(kind='line', ax=ax)
+
+                    elif selected_plot_type == 'pie':
+                        updated_labels = [f"{label} ({value:.1f}%)" if selected_numbering == "Percentages"
+                                          else f"{label} ({value})"
+                                          for label, value in zip(counts.index, counts)]
+                        counts.plot(kind='pie', ax=ax, autopct='%1.1f%%', labels=updated_labels, startangle=90)
+
+                    else:
+                        messagebox.showerror("Error", "Unsupported plot type selected.")
+
+                    ax.legend(title='Responses', labels=response_map.values(), bbox_to_anchor=(1.05, 1), loc='upper left')
+                    ax.set_title(f'{display_question} in {selected_sector}', pad=15)
+                    ax.set_xlabel('Responses', labelpad=15)
+                    ax.set_ylabel('Percentage' if selected_numbering == "Percentages" else 'Count', labelpad=15)
+                    plt.xticks(rotation=0)
+        else:
+            fig, ax = plt.subplots(figsize=(14, 8))
+            for q_code, q_data in question_mappings.items():
+                if q_code in all_data.columns:
+                    counts = all_data[q_code].value_counts().rename(index=q_data['responses'])
+                    bars = counts.plot(kind='bar', ax=ax, label=q_data['label'], alpha=0.7)
+                    for container in ax.containers:
+                        ax.bar_label(container, fmt='%d', label_type='center')
+            ax.set_title(f'All Questions in {selected_sector}', pad=20)
+            ax.set_xlabel('Responses', labelpad=15)
+            ax.set_ylabel('Count', labelpad=15)
+            ax.legend(title="Questions", bbox_to_anchor=(1.05, 1), loc='upper left')
+            plt.xticks(rotation=45, ha='right')
+
+        plt.tight_layout()
+        canvas = FigureCanvasTkAgg(fig, master=frame)
+        canvas.draw()
+        canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+        plt.close(fig)
+    else:
+        messagebox.showwarning("Data Error", "No data retrieved from the tables.")
+
+# GUI Setup
+root = tk.Tk()
+root.title("Business Situation Analysis Visualizer")
+root.geometry("1280x720")
+root.minsize(1024, 640)
+root.resizable(True, True)
+
+# Style configuration
+style = ttk.Style()
+style.theme_use('clam')  # Choose a theme
+style.configure("TLabel", background="#f0f0f0", font=("Arial", 12))
+style.configure("TCombobox", font=("Arial", 12))
+style.configure("TButton", font=("Arial", 12), padding=5)
+
+# Frame for options
+control_frame = ttk.LabelFrame(root, text="Options", padding=(10, 10))
+control_frame.pack(padx=10, pady=10, fill=tk.X)
+
+sector_var = tk.StringVar(value="All")
+sector_label = ttk.Label(control_frame, text="Select Sector:")
+sector_label.grid(row=0, column=0, padx=5, pady=5, sticky="e")
+sector_dropdown = ttk.Combobox(control_frame, textvariable=sector_var)
+sector_dropdown['values'] = ['All', 'Construction Sector', 'Transport Sector',
+                            'Financial Sector', 'Accommodation Sector', 'Wholesale and Retail Sector']
+sector_dropdown.grid(row=0, column=1, padx=5, pady=5)
+
+question_var = tk.StringVar()
+question_label = ttk.Label(control_frame, text="Select Question:")
+question_label.grid(row=1, column=0, padx=5, pady=5, sticky="e")
+question_dropdown = ttk.Combobox(control_frame, textvariable=question_var)
+question_dropdown['values'] = ['All'] + [q['label'] for q in question_mappings.values()]
+question_dropdown.current(0)
+question_dropdown.grid(row=1, column=1, padx=5, pady=5)
+
+plot_type_var = tk.StringVar(value="bar")
+plot_type_label = ttk.Label(control_frame, text="Select Plot Type:")
+plot_type_label.grid(row=0, column=2, padx=5, pady=5, sticky="e")
+plot_type_dropdown = ttk.Combobox(control_frame, textvariable=plot_type_var)
+plot_type_dropdown['values'] = ['bar', 'line', 'pie', 'stacked_bar']
+plot_type_dropdown.grid(row=0, column=3, padx=5, pady=5)
+
+numbering_var = tk.StringVar(value="Counts")
+numbering_label = ttk.Label(control_frame, text="Select Numbering:")
+numbering_label.grid(row=1, column=2, padx=5, pady=5, sticky="e")
+numbering_dropdown = ttk.Combobox(control_frame, textvariable=numbering_var)
+numbering_dropdown['values'] = ['Counts', 'Percentages', 'Means']
+numbering_dropdown.grid(row=1, column=3, padx=5, pady=5)
+
+analyze_button = ttk.Button(control_frame, text="Analyze and Plot", command=analyze_and_plot)
+analyze_button.grid(row=2, column=0, columnspan=4, pady=10)
+
+# Frame for displaying plots
+frame = ttk.Frame(root)
+frame.pack(fill=tk.BOTH, expand=True)
+
+# Start the GUI loop
+root.mainloop()
