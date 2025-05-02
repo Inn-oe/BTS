@@ -3,6 +3,7 @@ from tkinter import ttk, messagebox
 import customtkinter as ctk
 import pandas as pd
 import threading
+import os
 from utils.db_helper import fetch_data
 from utils.plotting import question_mappings, create_plot
 
@@ -20,8 +21,12 @@ sector_mapping = {
 }
 
 class BusinessTendencySurveyApp(ctk.CTk):
-    def __init__(self):
+    def __init__(self, username=None, user_name=None):
         super().__init__()
+        
+        # Store user info if provided
+        self.username = username
+        self.user_name = user_name if user_name else "Guest User"
         
         # Configure window
         self.title("Business Tendency Survey Analyzer")
@@ -52,6 +57,31 @@ class BusinessTendencySurveyApp(ctk.CTk):
         # Create a main frame that fills the window
         self.main_frame = ctk.CTkFrame(self)
         self.main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # Header with user info and logout button
+        self.header_frame = ctk.CTkFrame(self.main_frame)
+        self.header_frame.pack(fill=tk.X, padx=5, pady=5)
+        
+        # User info
+        if self.username:
+            self.user_info_label = ctk.CTkLabel(
+                self.header_frame,
+                text=f"Logged in as: {self.user_name}",
+                font=ctk.CTkFont(size=12)
+            )
+            self.user_info_label.pack(side=tk.LEFT, padx=10)
+            
+            # Logout button
+            self.logout_button = ctk.CTkButton(
+                self.header_frame,
+                text="Logout",
+                command=self.logout,
+                width=100,
+                height=30,
+                fg_color="#DD4444",
+                hover_color="#BB2222"
+            )
+            self.logout_button.pack(side=tk.RIGHT, padx=10)
         
         # Create the title label
         self.title_label = ctk.CTkLabel(
@@ -353,10 +383,25 @@ class BusinessTendencySurveyApp(ctk.CTk):
         )
         error_label.pack(fill=tk.BOTH, expand=True)
     
+    def logout(self):
+        """Log out and return to login screen"""
+        if messagebox.askyesno("Logout", "Are you sure you want to log out?"):
+            self.destroy()
+            from login import LoginApp
+            app = LoginApp()
+            app.mainloop()
+    
     def on_closing(self):
         """Handle window closing event"""
         self.destroy()
 
 if __name__ == "__main__":
-    app = BusinessTendencySurveyApp()
+    # If running standalone, check if there's a login system in place
+    if os.path.exists("login.py"):
+        from login import LoginApp
+        app = LoginApp()
+    else:
+        # Fallback to direct launch without login
+        app = BusinessTendencySurveyApp()
+    
     app.mainloop()

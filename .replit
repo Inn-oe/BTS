@@ -35,7 +35,7 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python main.py"
+args = "python login.py"
 
 [deployment]
 run = ["sh", "-c", "pip install customtkinter mysql-connector-python pandas matplotlib && python main.py"]
