@@ -24,10 +24,16 @@ class BusinessTendencySurveyApp(ctk.CTk):
         super().__init__()
         
         # Configure window
-        self.title("Business Tendency Survey Visualizer")
+        self.title("Business Tendency Survey Analyzer")
         self.geometry("1280x720")
         self.minsize(1024, 640)
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
+        
+        # Set app icon if available
+        try:
+            self.iconbitmap("generated-icon.png")
+        except:
+            pass
         
         # Create variables for UI elements
         self.sector_var = tk.StringVar(value="All")
@@ -185,14 +191,38 @@ class BusinessTendencySurveyApp(ctk.CTk):
         self.viz_frame = ctk.CTkFrame(self.main_frame)
         self.viz_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
-        # Add a welcome message to the visualization frame
+        # Add a welcome message and description to the visualization frame
+        self.welcome_frame = ctk.CTkFrame(self.viz_frame, fg_color="transparent")
+        self.welcome_frame.pack(fill=tk.BOTH, expand=True)
+        
         self.welcome_label = ctk.CTkLabel(
-            self.viz_frame,
-            text="Welcome to Business Tendency Survey Visualizer\n\nSelect your options above and click 'Analyze and Plot' to begin",
-            font=ctk.CTkFont(size=18),
+            self.welcome_frame,
+            text="Welcome to Business Tendency Survey Analyzer",
+            font=ctk.CTkFont(size=24, weight="bold"),
             justify=tk.CENTER
         )
-        self.welcome_label.pack(fill=tk.BOTH, expand=True)
+        self.welcome_label.pack(fill=tk.X, pady=(30, 10))
+        
+        description_text = """
+        This tool allows you to visualize and analyze Business Tendency Survey data across different sectors.
+        
+        Survey responses are categorized as follows:
+        • Business Situation: Good (1), Satisfactory (2), Bad (3)
+        • Access to Credit: Easy (1), Normal (2), Difficult (3)
+        • Volume Changes: Up (1), Unchanged (2), Down (3)
+        • Order Status: Above Normal (1), Adequate (2), Below Normal (3)
+        
+        Select your desired filters above and click 'Analyze and Plot' to begin exploring the data.
+        """
+        
+        self.description_label = ctk.CTkLabel(
+            self.welcome_frame,
+            text=description_text,
+            font=ctk.CTkFont(size=14),
+            justify=tk.LEFT,
+            wraplength=800
+        )
+        self.description_label.pack(fill=tk.BOTH, padx=40, pady=20)
 
     def create_tooltip(self, widget, text):
         """Create a tooltip for a given widget with the provided text"""
